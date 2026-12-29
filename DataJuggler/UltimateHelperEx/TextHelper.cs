@@ -497,7 +497,8 @@ namespace DataJuggler.Core.UltimateHelper
 
             #region GetTextLines(string originalText)
             /// <summary>
-            /// This method returns a list of TextLine objects.
+            /// This method returns a list of TextLine objects. Works with CRLF, LF, CR or mixed line endings.
+            /// The text of each TextLine does not include the line ending.
             /// </summary>
             /// <param name="sourceText"></param>
             /// <returns></returns>
@@ -506,36 +507,23 @@ namespace DataJuggler.Core.UltimateHelper
                 // initial value
                 List<TextLine> textLines = new List<TextLine>();
 
-                // typical delimiter characters
-                char[] delimiterChars = Environment.NewLine.ToCharArray();
-
-                // local
-                int counter = -1;
-
                 // verify the sourceText exists
                 if (!String.IsNullOrEmpty(sourceText))
                 {
-                    // Get the list of strings
-                    string[] linesOfText = sourceText.Split(delimiterChars);
+                    // Normalize the line endings to LF, so CRLF, LF, CR and mixed text are all handled the same
+                    string normalizedText = sourceText.Replace("\r\n", "\n").Replace("\r", "\n");
+
+                    // Get the list of strings, one per line (blank lines are kept, they are real lines)
+                    string[] linesOfText = normalizedText.Split('\n');
 
                     // now iterate the strings
                     foreach (string lineOfText in linesOfText)
                     {
-                        // local
-                        string text = lineOfText;
+                        // Create a new TextLine
+                        TextLine textLine = new TextLine(lineOfText);
 
-                        // increment the counter
-                        counter++;
-
-                        // add every other row
-                        if ((counter % 2) == 0)
-                        {
-                            // Create a new TextLine
-                            TextLine textLine = new TextLine(text);
-
-                            // now add this textLine to textLines collection
-                            textLines.Add(textLine);
-                        }
+                        // now add this textLine to textLines collection
+                        textLines.Add(textLine);
                     }
                 }
 
@@ -546,7 +534,8 @@ namespace DataJuggler.Core.UltimateHelper
 
             #region GetTextLines(string sourceText, bool parseWords = false, char[] delimiter = null)
             /// <summary>
-            /// This method returns a list of TextLine objects.
+            /// This method returns a list of TextLine objects. Works with CRLF, LF, CR or mixed line endings.
+            /// The text of each TextLine does not include the line ending.
             /// </summary>
             /// <param name="sourceText"></param>
             /// <param name="parseWords">If true, the words will be attempted to be parsed for each line.</param>
@@ -566,71 +555,34 @@ namespace DataJuggler.Core.UltimateHelper
                     // Create a new collection of 'TextLine' objects.
                     textLines = new List<TextLine>();
 
-                    // if the NewLine is not found
-                    if (!sourceText.Contains(Environment.NewLine))
+                    // Normalize the line endings to LF, so CRLF, LF, CR and mixed text are all handled the same
+                    string normalizedText = sourceText.Replace("\r\n", "\n").Replace("\r", "\n");
+
+                    // Get the list of strings, one per line (blank lines are kept, they are real lines)
+                    string[] linesOfText = normalizedText.Split('\n');
+
+                    // now iterate the strings
+                    foreach (string lineOfText in linesOfText)
                     {
-                        if (sourceText.Contains("\r"))
-                        {   
-                            // The parsing on lines isn't working, this is a good hack till
-                            // I rewrite the parser to be more robust someday
-                            sourceText = sourceText.Replace("\r", Environment.NewLine);
-                        }
-                        else if (sourceText.Contains("\n"))
+                        // Increment the value for index
+                        index++;
+
+                        // Create a new TextLine
+                        TextLine textLine = new TextLine(lineOfText);
+
+                        // Set Index and LineNumber
+                        textLine.Index = index;
+                        textLine.LineNumber = index + 1;
+
+                        // if parseWords is true and the textLine exists
+                        if ((parseWords) && (textLine.HasText))
                         {
-                            // The parsing on lines isn't working, this is a good hack till
-                            // I rewrite the parser to be more robust someday
-                            sourceText = sourceText.Replace("\n", Environment.NewLine);
+                            // parse the words for this textLine
+                            textLine.Words = TextHelper.GetWords(textLine.Text, delimiter);
                         }
-                    }
 
-                    // just in case, fix for the hack
-                    sourceText = sourceText.Replace("\r\r", "\r").Replace("\n\n", "\n");
-
-                    // typical delimiter characters
-                    char[] delimiterChars = Environment.NewLine.ToCharArray();
-
-                    // local
-                    int counter = -1;
-
-                    // verify the sourceText exists
-                    if (!String.IsNullOrEmpty(sourceText))
-                    {
-                        // Get the list of strings
-                        string[] linesOfText = sourceText.Split(delimiterChars);
-
-                        // now iterate the strings
-                        foreach (string lineOfText in linesOfText)
-                        {
-                            // local
-                            string text = lineOfText;
-
-                            // increment the counter
-                            counter++;
-
-                            // add every other row
-                            if ((counter % 2) == 0)
-                            {
-                                // Increment the value for index
-                                index++;
-
-                                // Create a new TextLine
-                                TextLine textLine = new TextLine(text);
-
-                                // Set Index and LineNumber
-                                textLine.Index = index;
-                                textLine.LineNumber = index + 1;
-
-                                // if parseWords is true and the textLine exists
-                                if ((parseWords) && (textLine.HasText))
-                                {
-                                    // parse the words for this textLine
-                                    textLine.Words = TextHelper.GetWords(textLine.Text, delimiter);
-                                }
-
-                                // now add this textLine to textLines collection
-                                textLines.Add(textLine);
-                            }
-                        }
+                        // now add this textLine to textLines collection
+                        textLines.Add(textLine);
                     }
                 }
 

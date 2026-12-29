@@ -50,6 +50,7 @@
     <WarningLevel>4</WarningLevel>
     <Prefer32Bit>false</Prefer32Bit>
     <NoWarn>VSTHRD010;</NoWarn>
+    <DeployExtension>True</DeployExtension>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
@@ -66,7 +67,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <NoWarn>IDE0018;IDE0059;VSTHRD010;</NoWarn>
     <GenerateSerializationAssemblies>Auto</GenerateSerializationAssemblies>
-    <DeployExtension>False</DeployExtension>
+    <DeployExtension>True</DeployExtension>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
@@ -311,4 +312,9 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <!-- Copy the VSIX to the Install folder on every Release build -->
+  <Target Name="CopyVsixToInstallFolder" AfterTargets="CreateVsixContainer" Condition="('$(Configuration)' == 'Release') and Exists('$(TargetVsixContainer)')">
+    <Copy SourceFiles="$(TargetVsixContainer)" DestinationFolder="$(MSBuildProjectDirectory)\..\Install\" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="Copied $(TargetVsixContainer) to $(MSBuildProjectDirectory)\..\Install\" />
+  </Target>
 </Project>
